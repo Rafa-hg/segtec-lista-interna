@@ -397,18 +397,10 @@ function renderDrawer() {
   document.getElementById('q-cliente').addEventListener('input', e => window._qCliente = e.target.value);
   document.getElementById('q-empresa').addEventListener('input', e => window._qEmpresa = e.target.value);
 
-  const totalNeto10 = quote.filter(l=>Math.round((l.iva||0)*100)===10).reduce((s,l)=>s+lineTotal(l)/1.10,0);
-  const totalNeto21 = quote.filter(l=>Math.round((l.iva||0)*100)===21).reduce((s,l)=>s+lineTotal(l)/1.21,0);
-  const totalNetoOther = quote.filter(l=>{const r=Math.round((l.iva||0)*100); return r!==10 && r!==21;}).reduce((s,l)=>s+lineTotal(l),0);
-  const ivaTotal = quote.reduce((s,l)=>{
-    const total = lineTotal(l); const rate = l.iva||0;
-    return s + (rate>0 ? total - total/(1+rate) : 0);
-  },0);
+  // Sin discriminación de IVA: se muestran los netos por ítem y el total.
   const granTotal = quote.reduce((s,l)=>s+lineTotal(l),0);
 
   footer.innerHTML =
-    '<div class="totals-row"><span>Subtotal neto</span><span>'+fmtMoney(totalNeto10+totalNeto21+totalNetoOther)+'</span></div>'+
-    '<div class="totals-row"><span>IVA</span><span>'+fmtMoney(ivaTotal)+'</span></div>'+
     '<div class="totals-row grand"><span>Total</span><span>'+fmtMoney(granTotal)+'</span></div>'+
     '<div class="drawer-actions">'+
       '<button class="btn-clear" onclick="clearQuote()">Vaciar</button>'+
@@ -502,17 +494,13 @@ function downloadPdf() {
 
   let finalY = doc.lastAutoTable.finalY + 8;
   const granTotal = quote.reduce((s,l)=>s+lineTotal(l), 0);
-  const ivaTotal = quote.reduce((s,l)=>{ const total=lineTotal(l); const rate=l.iva||0; return s + (rate>0?total-total/(1+rate):0); },0);
-  const neto = granTotal - ivaTotal;
 
-  doc.setFontSize(9);
-  doc.text('Subtotal neto: $ ' + Math.round(neto).toLocaleString('es-AR'), 196, finalY, {align:'right'});
-  doc.text('IVA: $ ' + Math.round(ivaTotal).toLocaleString('es-AR'), 196, finalY+6, {align:'right'});
+  // Sin discriminación de IVA: solo TOTAL.
   doc.setFontSize(12); doc.setFont(undefined,'bold');
-  doc.text('TOTAL: $ ' + Math.round(granTotal).toLocaleString('es-AR'), 196, finalY+14, {align:'right'});
+  doc.text('TOTAL: $ ' + Math.round(granTotal).toLocaleString('es-AR'), 196, finalY+2, {align:'right'});
 
   doc.setFontSize(8); doc.setFont(undefined,'normal'); doc.setTextColor(120,120,120);
-  doc.text('Presupuesto sujeto a confirmación de stock y validez de precios al momento del cierre. SEGTEC SA.', 14, finalY+26);
+  doc.text('Presupuesto sujeto a confirmación de stock y validez de precios al momento del cierre. SEGTEC SA.', 14, finalY+14);
 
   doc.save('presupuesto_segtec_'+fecha.replace(/\//g,'-')+'.pdf');
 }
